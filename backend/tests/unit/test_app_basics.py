@@ -1,0 +1,37 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from app.config import Settings
+from app.main import create_app
+
+
+def test_liveness_returns_version_and_security_headers():
+    client = TestClient(create_app())
+    resp = client.get("/health/live")
+    assert resp.status_code == 200
+    assert resp.json()["status"] == "ok"
+    assert resp.headers["X-Content-Type-Options"] == "nosniff"
+    assert resp.headers["X-Frame-Options"] == "DENY"
+    assert len(resp.headers["X-Request-ID"]) >= 8
+
+
+def test_request_id_is_propagated_when_safe():
+    client = TestClient(create_app())
+    resp = client.get("/health/live", headers={"X-Request-ID": "abc12345-req"})
+    assert resp.headers["X-Request-ID"] == "abc12345-req"
+
+
+def test_unsafe_request_id_is_replaced():
+    client = TestClient(create_app())
+    resp = client.get("/health/live", headers={"X-Request-ID": "<script>"})
+    assert resp.headers["X-Request-ID"] != "<script>"
+
+
+def test_production_rejects_insecure_secret():
+    with pytest.raises(ValueError, match="JWT_SECRET"):
+        Settings(env="production")
+
+
+def test_production_accepts_strong_secret():
+    s = Settings(env="production", jwt_secret="x" * 40)
+    assert s.env == "production"
