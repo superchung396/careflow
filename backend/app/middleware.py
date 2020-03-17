@@ -9,7 +9,7 @@ from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoin
 from starlette.requests import Request
 from starlette.responses import Response
 
-from app.logging_config import request_id_var
+from app.logging_config import client_ip_var, request_id_var
 
 log = logging.getLogger("careflow.http")
 
@@ -34,6 +34,7 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
         incoming = request.headers.get("x-request-id", "")
         rid = incoming if _SAFE_REQUEST_ID.match(incoming) else uuid.uuid4().hex
         token = request_id_var.set(rid)
+        ip_token = client_ip_var.set(request.client.host if request.client else None)
         start = time.perf_counter()
         status = 500
         try:
@@ -53,6 +54,7 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
                 },
             )
             request_id_var.reset(token)
+            client_ip_var.reset(ip_token)
         response.headers["X-Request-ID"] = rid
         for name, value in SECURITY_HEADERS.items():
             if name == "Content-Security-Policy" and request.url.path.startswith(_DOCS_PATHS):
