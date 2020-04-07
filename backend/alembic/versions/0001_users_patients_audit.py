@@ -41,10 +41,19 @@ def upgrade() -> None:
         sa.CheckConstraint("email = lower(email)", name="ck_users_email_lowercase"),
     )
 
+    # Medical record numbers are allocated by the database so they are unique
+    # and gap-tolerant even under concurrent registration.
+    op.execute("CREATE SEQUENCE patient_mrn_seq START WITH 100001")
     op.create_table(
         "patients",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
-        sa.Column("mrn", sa.String(20), nullable=False, unique=True),
+        sa.Column(
+            "mrn",
+            sa.String(20),
+            nullable=False,
+            unique=True,
+            server_default=sa.text("'CF' || nextval('patient_mrn_seq')"),
+        ),
         sa.Column("first_name", sa.String(80), nullable=False),
         sa.Column("last_name", sa.String(80), nullable=False),
         sa.Column("date_of_birth", sa.Date, nullable=False),
@@ -111,5 +120,6 @@ def downgrade() -> None:
     op.drop_table("audit_log")
     op.execute("DROP INDEX IF EXISTS ix_patients_search_trgm")
     op.drop_table("patients")
+    op.execute("DROP SEQUENCE IF EXISTS patient_mrn_seq")
     op.drop_table("users")
     postgresql.ENUM(name="user_role").drop(op.get_bind(), checkfirst=True)

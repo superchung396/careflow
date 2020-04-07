@@ -1,6 +1,6 @@
 from datetime import date
 
-from sqlalchemy import Date, String
+from sqlalchemy import Date, FetchedValue, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -12,7 +12,9 @@ class Patient(UUIDPrimaryKey, Timestamps, Base):
     # A trigram GIN index over lower(last_name, first_name, mrn) is created in
     # migration 0001 to support fast "contains" search (see services/patients.py).
 
-    mrn: Mapped[str] = mapped_column(String(20), unique=True, nullable=False)
+    mrn: Mapped[str] = mapped_column(
+        String(20), unique=True, nullable=False, server_default=FetchedValue()
+    )
     first_name: Mapped[str] = mapped_column(String(80), nullable=False)
     last_name: Mapped[str] = mapped_column(String(80), nullable=False)
     date_of_birth: Mapped[date] = mapped_column(Date, nullable=False)
