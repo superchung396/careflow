@@ -9,6 +9,7 @@ are isolated without needing to TRUNCATE (which the audit trigger forbids).
 import os
 import uuid
 from collections.abc import Callable, Iterator
+from datetime import date
 
 import pytest
 from alembic import command
@@ -21,6 +22,7 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.db import get_db
 from app.main import create_app
+from app.models.patient import Patient
 from app.models.user import Role, User
 from app.security import create_access_token, hash_password
 
@@ -128,3 +130,45 @@ def clinician(make_user: Callable[..., User]) -> User:
 @pytest.fixture
 def admin(make_user: Callable[..., User]) -> User:
     return make_user(Role.ADMIN, full_name="Alex Admin")
+
+
+@pytest.fixture
+def make_patient(db: Session) -> Callable[..., Patient]:
+    def _make(**overrides: object) -> Patient:
+        values: dict[str, object] = {
+            "first_name": "Jordan",
+            "last_name": f"Testpatient{uuid.uuid4().hex[:6]}",
+            "date_of_birth": date(1970, 5, 17),
+            "sex": "unknown",
+            "phone": "+1 555 010 1234",
+        }
+        values.update(overrides)
+        patient = Patient(**values)
+        db.add(patient)
+        db.flush()
+        return patient
+
+    return _make
+
+
+@pytest.fixture
+def create_referral(client, make_patient, coordinator, auth_headers):
+    """Create a referral through the API and return the response JSON."""
+
+    def _create(**overrides: object) -> dict:
+        patient_id = overrides.pop("patient_id", None) or str(make_patient().id)
+        body = {
+            "patient_id": patient_id,
+            "specialty": "Cardiology",
+            "priority": "urgent",
+            "reason": "Exertional chest pain, abnormal ECG (synthetic case).",
+            "referring_provider_name": "Dr. Riley Referrer",
+            "referring_provider_email": "riley.referrer@example.org",
+            "referring_organization": "Lakeside Family Practice",
+            **overrides,
+        }
+        resp = client.post("/api/v1/referrals", json=body, headers=auth_headers(coordinator))
+        assert resp.status_code == 201, resp.text
+        return resp.json()
+
+    return _create

@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app import __version__
-from app.api import auth, health, patients, users
+from app.api import auth, health, patients, referrals, users
 from app.config import get_settings
 from app.errors import DomainError
 from app.logging_config import configure_logging
@@ -68,6 +68,7 @@ def create_app() -> FastAPI:
     app.include_router(auth.router)
     app.include_router(users.router)
     app.include_router(patients.router)
+    app.include_router(referrals.router)
     return app
 
 
