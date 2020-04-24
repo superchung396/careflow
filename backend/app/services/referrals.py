@@ -4,8 +4,8 @@ import uuid
 from datetime import datetime, timedelta
 from typing import Literal
 
-from sqlalchemy import ColumnElement, Select, and_, case, false, func, not_, or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy import ColumnElement, Select, and_, case, exists, false, func, not_, or_, select
+from sqlalchemy.orm import Session, object_session
 
 from app.domain.referral_workflow import (
     AT_RISK_FRACTION,
@@ -21,6 +21,7 @@ from app.domain.referral_workflow import (
     sla_due_at,
 )
 from app.errors import ConflictError, NotFoundError, PermissionDeniedError, ValidationFailedError
+from app.models.appointment import Appointment, AppointmentStatus
 from app.models.base import utcnow
 from app.models.patient import Patient
 from app.models.referral import Referral, ReferralEvent
@@ -34,7 +35,8 @@ from app.schemas.referral import (
     SlaOut,
     TransitionRequest,
 )
-from app.services import audit
+from app.schemas.task import TaskCreate
+from app.services import audit, tasks
 from app.services.pagination import escape_like
 
 MAX_BACKDATE = timedelta(days=30)
@@ -71,12 +73,19 @@ def to_out(referral: Referral, viewer: User, now: datetime | None = None) -> Ref
 
 
 def to_detail(referral: Referral, viewer: User) -> ReferralDetail:
+    # appointments/tasks are view-only collections written through their own
+    # services; reload them so the response reflects this request's changes.
+    session = object_session(referral)
+    if session is not None:
+        session.expire(referral, ["appointments", "tasks"])
     return ReferralDetail.model_validate(
         {
             **_base_fields(referral),
             "sla": sla_for(referral),
             "available_actions": available_actions(referral.status, viewer.role),
             "events": referral.events,
+            "appointments": referral.appointments,
+            "tasks": [tasks.to_out(t) for t in referral.tasks],
         }
     )
 
@@ -388,18 +397,73 @@ def add_note(db: Session, referral: Referral, note: str, actor: User) -> Referra
 
 
 # ---------------------------------------------------------------------------
-# Hooks extended by later modules (appointments, notifications)
+# Workflow side effects
 # ---------------------------------------------------------------------------
+
+SCHEDULE_TASK_PREFIX = "Schedule appointment"
 
 
 def _ensure_completable(db: Session, referral: Referral, actor: User) -> None:
     if actor.role == Role.CLINICIAN and referral.assigned_clinician_id not in (None, actor.id):
         raise PermissionDeniedError("Only the assigned clinician can complete this referral")
+    attended = db.scalar(
+        select(
+            exists().where(
+                Appointment.referral_id == referral.id,
+                Appointment.status == AppointmentStatus.ATTENDED,
+            )
+        )
+    )
+    if not attended:
+        raise ConflictError("A referral can only be completed after an attended appointment")
 
 
 def on_transition(db: Session, referral: Referral, action: Action, actor: User) -> None:
     """Side effects after a user-triggered transition."""
-    return None
+    if action == Action.TRIAGE:
+        tasks.create_task(
+            db,
+            referral,
+            TaskCreate(
+                title=f"{SCHEDULE_TASK_PREFIX} for {referral.reference}",
+                description="Contact the patient and book a slot before the SLA due time.",
+                assignee_id=actor.id,
+                due_at=referral.sla_due_at,
+            ),
+            actor,
+            automatic=True,
+        )
+    if action == Action.CANCEL:
+        booked = db.scalars(
+            select(Appointment).where(
+                Appointment.referral_id == referral.id,
+                Appointment.status == AppointmentStatus.BOOKED,
+            )
+        ).all()
+        for appt in booked:
+            appt.status = AppointmentStatus.CANCELLED
+            appt.outcome_note = f"Referral cancelled: {referral.closed_reason}"
+    if referral.status in TERMINAL:
+        tasks.cancel_open_tasks(db, referral.id)
+
+
+def on_scheduled(db: Session, referral: Referral, appt: Appointment, actor: User) -> None:
+    tasks.close_open_tasks(db, referral.id, title_prefix=SCHEDULE_TASK_PREFIX)
+
+
+def on_no_show(db: Session, referral: Referral, appt: Appointment, actor: User) -> None:
+    tasks.create_task(
+        db,
+        referral,
+        TaskCreate(
+            title=f"{SCHEDULE_TASK_PREFIX} for {referral.reference} (missed visit)",
+            description="Patient did not attend. Contact them to rebook.",
+            assignee_id=appt.created_by_id,
+            due_at=utcnow() + timedelta(days=2),
+        ),
+        actor,
+        automatic=True,
+    )
 
 
 def not_terminal() -> ColumnElement[bool]:

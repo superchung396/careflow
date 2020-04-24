@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     BigInteger,
@@ -21,6 +22,10 @@ from app.domain.referral_workflow import Priority, ReferralStatus
 from app.models.base import Timestamps, UUIDPrimaryKey, utcnow
 from app.models.patient import Patient
 from app.models.user import User
+
+if TYPE_CHECKING:
+    from app.models.appointment import Appointment
+    from app.models.task import CareTask
 
 
 def _enum(cls: type, name: str) -> Enum:
@@ -77,6 +82,13 @@ class Referral(UUIDPrimaryKey, Timestamps, Base):
     )
     events: Mapped[list["ReferralEvent"]] = relationship(
         back_populates="referral", order_by="ReferralEvent.id", lazy="selectin"
+    )
+
+    appointments: Mapped[list["Appointment"]] = relationship(
+        order_by="Appointment.starts_at", lazy="selectin", viewonly=True
+    )
+    tasks: Mapped[list["CareTask"]] = relationship(
+        order_by="CareTask.created_at", lazy="selectin", viewonly=True
     )
 
     # SQLAlchemy increments ``version`` on every UPDATE and adds

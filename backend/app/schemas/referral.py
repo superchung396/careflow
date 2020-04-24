@@ -5,8 +5,10 @@ from pydantic import BaseModel, EmailStr, Field, field_validator
 
 from app.domain.catalog import SPECIALTIES
 from app.domain.referral_workflow import Action, Priority, ReferralStatus, SlaState
+from app.schemas.appointment import AppointmentOut
 from app.schemas.common import ORMModel
 from app.schemas.patient import PatientSummary
+from app.schemas.task import TaskOut
 from app.schemas.user import UserSummary
 
 
@@ -104,6 +106,8 @@ class ReferralOut(ORMModel):
 
 class ReferralDetail(ReferralOut):
     events: list[ReferralEventOut]
+    appointments: list[AppointmentOut]
+    tasks: list[TaskOut]
 
 
 class ReferralFilters(BaseModel):
