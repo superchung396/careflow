@@ -14,8 +14,8 @@ import enum
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
+from app.domain.roles import Role
 from app.errors import InvalidTransitionError
-from app.models.user import Role
 from app.permissions import Permission, has_permission
 
 

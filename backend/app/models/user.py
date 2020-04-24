@@ -1,16 +1,11 @@
-import enum
-
 from sqlalchemy import Boolean, Enum, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
+from app.domain.roles import Role
 from app.models.base import Timestamps, UUIDPrimaryKey
 
-
-class Role(enum.StrEnum):
-    ADMIN = "admin"
-    COORDINATOR = "coordinator"
-    CLINICIAN = "clinician"
+__all__ = ["Role", "User"]
 
 
 class User(UUIDPrimaryKey, Timestamps, Base):

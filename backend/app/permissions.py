@@ -7,7 +7,7 @@ to review and to test exhaustively.
 
 import enum
 
-from app.models.user import Role
+from app.domain.roles import Role
 
 
 class Permission(enum.StrEnum):
