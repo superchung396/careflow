@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime, timedelta
 
 from psycopg.errors import ExclusionViolation, UniqueViolation
-from sqlalchemy import exists, select
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -15,7 +15,7 @@ from app.models.base import utcnow
 from app.models.referral import Referral
 from app.models.user import Role, User
 from app.schemas.appointment import AppointmentCreate
-from app.services import audit
+from app.services import audit, notifications
 from app.services import referrals as referral_svc
 
 # Same-day walk-ins may be documented shortly after they started.
@@ -167,6 +167,7 @@ def cancel(db: Session, appt: Appointment, reason: str, actor: User) -> Appointm
     referral_svc.apply_status_change(
         db, referral, Action.UNSCHEDULE, actor, note=f"Appointment cancelled: {reason}"
     )
+    notifications.on_appointment_cancelled(db, referral, appt)
     audit.record(
         db,
         actor_id=actor.id,
@@ -176,31 +177,6 @@ def cancel(db: Session, appt: Appointment, reason: str, actor: User) -> Appointm
     )
     db.flush()
     return appt
-
-
-def cancel_booked_for_referral(db: Session, referral: Referral, reason: str) -> int:
-    booked = db.scalars(
-        select(Appointment).where(
-            Appointment.referral_id == referral.id, Appointment.status == AppointmentStatus.BOOKED
-        )
-    ).all()
-    for appt in booked:
-        appt.status = AppointmentStatus.CANCELLED
-        appt.outcome_note = reason
-    return len(booked)
-
-
-def has_attended(db: Session, referral_id: uuid.UUID) -> bool:
-    return bool(
-        db.scalar(
-            select(
-                exists().where(
-                    Appointment.referral_id == referral_id,
-                    Appointment.status == AppointmentStatus.ATTENDED,
-                )
-            )
-        )
-    )
 
 
 def calendar_stmt(

@@ -36,7 +36,7 @@ from app.schemas.referral import (
     TransitionRequest,
 )
 from app.schemas.task import TaskCreate
-from app.services import audit, tasks
+from app.services import audit, notifications, tasks
 from app.services.pagination import escape_like
 
 MAX_BACKDATE = timedelta(days=30)
@@ -269,6 +269,7 @@ def create_referral(db: Session, data: ReferralCreate, actor: User) -> Referral:
     )
     db.flush()
     db.refresh(referral)
+    notifications.on_referral_received(db, referral)
     return referral
 
 
@@ -443,12 +444,18 @@ def on_transition(db: Session, referral: Referral, action: Action, actor: User) 
         for appt in booked:
             appt.status = AppointmentStatus.CANCELLED
             appt.outcome_note = f"Referral cancelled: {referral.closed_reason}"
+            notifications.on_appointment_cancelled(db, referral, appt)
     if referral.status in TERMINAL:
         tasks.cancel_open_tasks(db, referral.id)
+    if action == Action.COMPLETE:
+        notifications.on_referral_completed(db, referral)
+    if action == Action.DECLINE:
+        notifications.on_referral_declined(db, referral)
 
 
 def on_scheduled(db: Session, referral: Referral, appt: Appointment, actor: User) -> None:
     tasks.close_open_tasks(db, referral.id, title_prefix=SCHEDULE_TASK_PREFIX)
+    notifications.on_referral_scheduled(db, referral, appt)
 
 
 def on_no_show(db: Session, referral: Referral, appt: Appointment, actor: User) -> None:

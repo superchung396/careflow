@@ -27,6 +27,8 @@ class Permission(enum.StrEnum):
     AUDIT_READ = "audit:read"
     USER_MANAGE = "user:manage"
     USER_DIRECTORY = "user:directory"
+    NOTIFICATION_READ = "notification:read"
+    NOTIFICATION_MANAGE = "notification:manage"
 
 
 _ALL = set(Role)
@@ -48,6 +50,8 @@ ROLE_PERMISSIONS: dict[Permission, set[Role]] = {
     Permission.AUDIT_READ: {Role.ADMIN},
     Permission.USER_MANAGE: {Role.ADMIN},
     Permission.USER_DIRECTORY: _ALL,
+    Permission.NOTIFICATION_READ: {Role.ADMIN, Role.COORDINATOR},
+    Permission.NOTIFICATION_MANAGE: {Role.ADMIN},
 }
 
 

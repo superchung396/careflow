@@ -2,6 +2,7 @@
 
 from app.models.appointment import Appointment, AppointmentStatus
 from app.models.audit import AuditLog
+from app.models.notification import Channel, Notification, NotificationStatus
 from app.models.patient import Patient
 from app.models.referral import Referral, ReferralEvent
 from app.models.task import CareTask, TaskStatus
@@ -12,6 +13,9 @@ __all__ = [
     "AppointmentStatus",
     "AuditLog",
     "CareTask",
+    "Channel",
+    "Notification",
+    "NotificationStatus",
     "Patient",
     "Referral",
     "ReferralEvent",

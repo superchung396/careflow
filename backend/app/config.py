@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     # Notifications
     notification_adapter: Literal["simulated", "webhook"] = "simulated"
     notification_webhook_url: str | None = None
+    notification_webhook_secret: str = "dev-webhook-signing-secret"  # noqa: S105
     notification_max_attempts: int = 5
     worker_poll_seconds: float = 2.0
     worker_batch_size: int = 20
