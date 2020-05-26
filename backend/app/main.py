@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from app import __version__
 from app.api import (
     appointments,
+    audit,
     auth,
     dashboard,
     fhir,
@@ -85,6 +86,7 @@ def create_app() -> FastAPI:
     app.include_router(notifications.router)
     app.include_router(dashboard.router)
     app.include_router(fhir.router)
+    app.include_router(audit.router)
     return app
 
 
