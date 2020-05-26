@@ -12,6 +12,7 @@ from app.api import (
     appointments,
     auth,
     dashboard,
+    fhir,
     health,
     notifications,
     patients,
@@ -83,6 +84,7 @@ def create_app() -> FastAPI:
     app.include_router(tasks.router)
     app.include_router(notifications.router)
     app.include_router(dashboard.router)
+    app.include_router(fhir.router)
     return app
 
 
