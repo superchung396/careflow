@@ -1,0 +1,64 @@
+name: careflow
+
+x-backend-env: &backend-env
+  CAREFLOW_ENV: ${CAREFLOW_ENV:-development}
+  CAREFLOW_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-careflow}:${POSTGRES_PASSWORD:-careflow}@db:5432/${POSTGRES_DB:-careflow}
+  CAREFLOW_JWT_SECRET: ${CAREFLOW_JWT_SECRET:-dev-insecure-secret-change-me-in-every-deployment}
+  CAREFLOW_ACCESS_TOKEN_MINUTES: ${CAREFLOW_ACCESS_TOKEN_MINUTES:-60}
+  CAREFLOW_CORS_ORIGINS: ${CAREFLOW_CORS_ORIGINS:-["http://localhost:8080","http://localhost:5173"]}
+  CAREFLOW_LOG_LEVEL: ${CAREFLOW_LOG_LEVEL:-INFO}
+  CAREFLOW_NOTIFICATION_ADAPTER: ${CAREFLOW_NOTIFICATION_ADAPTER:-simulated}
+  CAREFLOW_NOTIFICATION_WEBHOOK_URL: ${CAREFLOW_NOTIFICATION_WEBHOOK_URL:-}
+  CAREFLOW_NOTIFICATION_WEBHOOK_SECRET: ${CAREFLOW_NOTIFICATION_WEBHOOK_SECRET:-dev-webhook-signing-secret}
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-careflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-careflow}
+      POSTGRES_DB: ${POSTGRES_DB:-careflow}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    build: ./backend
+    image: careflow-backend:local
+    command: ["careflow-migrate"]
+    environment:
+      <<: *backend-env
+      CAREFLOW_SEED_DEMO: ${CAREFLOW_SEED_DEMO:-true}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    image: careflow-backend:local
+    environment: *backend-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${CAREFLOW_API_PORT:-8000}:8000"
+    restart: unless-stopped
+
+  worker:
+    image: careflow-backend:local
+    command: ["python", "-m", "app.worker"]
+    environment: *backend-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      disable: true
+    restart: unless-stopped
+
+volumes:
+  pgdata:
