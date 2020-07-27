@@ -9,6 +9,7 @@ class DomainError(Exception):
         super().__init__(message)
         self.message = message
         self.details = details or {}
+        self.headers: dict[str, str] = {}
 
 
 class NotFoundError(DomainError):

@@ -10,7 +10,7 @@ from app.models.user import User
 from app.permissions import permissions_for
 from app.schemas.user import LoginRequest, MeResponse, TokenResponse, UserOut
 from app.security import create_access_token, verify_password
-from app.services import audit
+from app.services import audit, login_throttle
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 
@@ -22,6 +22,7 @@ def login(
     settings: Settings = Depends(get_settings),
 ) -> TokenResponse:
     email = body.email.lower()
+    login_throttle.check(db, email, settings)
     user = db.scalar(select(User).where(User.email == email))
     valid = verify_password(body.password, user.hashed_password if user else None)
     if not valid or user is None or not user.is_active:
@@ -31,7 +32,10 @@ def login(
             action="auth.login_failed",
             entity_type="user",
             entity_id=user.id if user else None,
-            details={"reason": "inactive" if (valid and user) else "bad_credentials"},
+            details={
+                "reason": "inactive" if (valid and user) else "bad_credentials",
+                "email_fp": login_throttle.email_fingerprint(email),
+            },
         )
         db.commit()
         raise AuthenticationError("Invalid email or password")

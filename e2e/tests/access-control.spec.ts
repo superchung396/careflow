@@ -4,7 +4,8 @@ import { login } from "./helpers";
 
 test("rejects bad credentials", async ({ page }) => {
   await page.goto("/login");
-  await page.getByLabel("Email").fill("coordinator@careflow.example");
+  // Use a throwaway address so repeated runs never trip the demo accounts' login throttle.
+  await page.getByLabel("Email").fill(`nobody-${Date.now()}@careflow.example`);
   await page.getByLabel("Password").fill("wrong-password");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("alert")).toContainText("Invalid email or password");

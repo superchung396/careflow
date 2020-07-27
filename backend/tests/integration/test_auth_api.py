@@ -130,3 +130,31 @@ def test_audit_log_is_append_only(db, coordinator):
         raised = True
     nested.rollback()
     assert raised, "DELETE on audit_log should be rejected by trigger"
+
+
+def test_repeated_failures_are_throttled_then_success_blocked_too(client, make_user):
+    user = make_user(Role.COORDINATOR)
+    for _ in range(5):
+        resp = client.post("/api/v1/auth/login", json={"email": user.email, "password": "bad"})
+        assert resp.status_code == 401
+    blocked = client.post("/api/v1/auth/login", json={"email": user.email, "password": "bad"})
+    assert blocked.status_code == 429
+    assert blocked.headers["Retry-After"] == "300"
+    # Even the right password is refused while throttled.
+    ok_pw = client.post("/api/v1/auth/login", json={"email": user.email, "password": TEST_PASSWORD})
+    assert ok_pw.status_code == 429
+
+
+def test_throttle_is_per_account_pair(client, make_user):
+    victim, other = make_user(Role.COORDINATOR), make_user(Role.COORDINATOR)
+    for _ in range(5):
+        client.post("/api/v1/auth/login", json={"email": victim.email, "password": "bad"})
+    resp = client.post("/api/v1/auth/login", json={"email": other.email, "password": TEST_PASSWORD})
+    assert resp.status_code == 200
+
+
+def test_failed_login_audit_does_not_store_raw_email(client, db):
+    client.post("/api/v1/auth/login", json={"email": "nobody@careflow.example", "password": "x"})
+    entry = db.scalar(select(AuditLog).where(AuditLog.action == "auth.login_failed"))
+    assert "nobody" not in str(entry.details)
+    assert len(entry.details["email_fp"]) == 24
