@@ -1,0 +1,40 @@
+import { expect, test } from "@playwright/test";
+
+import { login } from "./helpers";
+
+test("rejects bad credentials", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill("coordinator@careflow.example");
+  await page.getByLabel("Password").fill("wrong-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("alert")).toContainText("Invalid email or password");
+});
+
+test("unauthenticated visitors are sent to login", async ({ page }) => {
+  await page.goto("/referrals");
+  await expect(page).toHaveURL(/\/login$/);
+});
+
+test("clinicians cannot create referrals or read the audit log", async ({ page }) => {
+  await login(page, "clinician");
+  await page.getByRole("link", { name: "Referrals" }).click();
+  await expect(page.getByRole("heading", { name: "Referrals" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "New referral" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Audit log" })).toHaveCount(0);
+  await page.goto("/audit");
+  await expect(page.getByRole("alert")).toContainText("do not have permission");
+});
+
+test("admins see the audit trail including their own sign-in", async ({ page }) => {
+  await login(page, "admin");
+  await page.getByRole("link", { name: "Audit log" }).click();
+  await page.getByLabel("Action").selectOption("auth.*");
+  await expect(page.getByRole("row").filter({ hasText: "auth.login" }).first()).toContainText("Alex Admin");
+});
+
+test("dashboard shows live metrics", async ({ page }) => {
+  await login(page, "coordinator");
+  await expect(page.getByRole("heading", { name: "Welcome, Casey Coordinator" })).toBeVisible();
+  await expect(page.getByTestId("kpi-breached")).toHaveText(/^\d+$/);
+  await expect(page.getByRole("heading", { name: "Pipeline" })).toBeVisible();
+});
