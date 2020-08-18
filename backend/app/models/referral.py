@@ -15,7 +15,7 @@ from sqlalchemy import (
     func,
 )
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column, raiseload, relationship
 
 from app.db import Base
 from app.domain.referral_workflow import Priority, ReferralStatus
@@ -91,9 +91,21 @@ class Referral(UUIDPrimaryKey, Timestamps, Base):
         order_by="CareTask.created_at", lazy="selectin", viewonly=True
     )
 
+    # Collections only needed on the detail view; list queries opt out with
+    # ``list_load_options()`` to avoid three extra SELECT ... IN queries per page.
+
     # SQLAlchemy increments ``version`` on every UPDATE and adds
     # "WHERE version = :old" so concurrent writers get StaleDataError.
     __mapper_args__ = {"version_id_col": version}
+
+
+def list_load_options() -> tuple:
+    """Loader options for list/worklist queries: never load the detail collections."""
+    return (
+        raiseload(Referral.events),
+        raiseload(Referral.appointments),
+        raiseload(Referral.tasks),
+    )
 
 
 class ReferralEvent(Base):

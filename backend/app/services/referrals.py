@@ -24,7 +24,7 @@ from app.errors import ConflictError, NotFoundError, PermissionDeniedError, Vali
 from app.models.appointment import Appointment, AppointmentStatus
 from app.models.base import utcnow
 from app.models.patient import Patient
-from app.models.referral import Referral, ReferralEvent
+from app.models.referral import Referral, ReferralEvent, list_load_options
 from app.models.user import Role, User
 from app.permissions import has_permission
 from app.schemas.referral import (
@@ -149,7 +149,7 @@ def list_stmt(
     filters: ReferralFilters, viewer: User, sort: SortKey = "sla", now: datetime | None = None
 ) -> Select[tuple[Referral]]:
     now = now or utcnow()
-    stmt = select(Referral)
+    stmt = select(Referral).options(*list_load_options())
     if filters.status:
         stmt = stmt.where(Referral.status.in_(filters.status))
     if filters.priority:

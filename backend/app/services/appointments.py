@@ -12,7 +12,7 @@ from app.domain.referral_workflow import Action, ReferralStatus
 from app.errors import ConflictError, NotFoundError, PermissionDeniedError, ValidationFailedError
 from app.models.appointment import Appointment, AppointmentStatus
 from app.models.base import utcnow
-from app.models.referral import Referral
+from app.models.referral import Referral, list_load_options
 from app.models.user import Role, User
 from app.schemas.appointment import AppointmentCreate
 from app.services import audit, notifications
@@ -185,6 +185,7 @@ def calendar_stmt(
     stmt = (
         select(Appointment, Referral)
         .join(Referral, Referral.id == Appointment.referral_id)
+        .options(*list_load_options())
         .where(Appointment.starts_at < end, Appointment.ends_at > start)
         .order_by(Appointment.starts_at)
     )

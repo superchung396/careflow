@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.errors import NotFoundError, PermissionDeniedError, ValidationFailedError
 from app.models.base import utcnow
-from app.models.referral import Referral
+from app.models.referral import Referral, list_load_options
 from app.models.task import CareTask, TaskStatus
 from app.models.user import Role, User
 from app.schemas.task import TaskCreate, TaskOut, TaskUpdate
@@ -151,7 +151,11 @@ def worklist_stmt(
     now: datetime | None = None,
 ) -> Select[tuple[CareTask, Referral]]:
     now = now or utcnow()
-    stmt = select(CareTask, Referral).join(Referral, Referral.id == CareTask.referral_id)
+    stmt = (
+        select(CareTask, Referral)
+        .join(Referral, Referral.id == CareTask.referral_id)
+        .options(*list_load_options())
+    )
     if assignee_id:
         stmt = stmt.where(CareTask.assignee_id == assignee_id)
     if status:
