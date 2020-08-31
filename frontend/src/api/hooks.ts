@@ -18,6 +18,8 @@ import type {
   TaskStatus,
   TaskWithReferral,
   TransitionInput,
+  Role,
+  User,
   UserSummary,
 } from "./types";
 
@@ -215,5 +217,40 @@ export const useRetryNotification = () => {
   return useMutation({
     mutationFn: (id: string) => api.post<Notification>(`/api/v1/notifications/${id}/retry`),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["notifications"] }),
+  });
+};
+
+// ---- Admin: users -----------------------------------------------------------
+
+export interface UserInput {
+  email: string;
+  full_name: string;
+  role: Role;
+  specialty?: string | null;
+  password: string;
+}
+
+export const useUsers = () =>
+  useQuery({ queryKey: ["users"], queryFn: ({ signal }) => api.get<User[]>("/api/v1/users", undefined, signal) });
+
+export const useCreateUser = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: UserInput) => api.post<User>("/api/v1/users", body),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["users"] });
+      void qc.invalidateQueries({ queryKey: ["directory"] });
+    },
+  });
+};
+
+export const useUpdateUser = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: string; is_active: boolean }) => api.patch<User>(`/api/v1/users/${v.id}`, { is_active: v.is_active }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["users"] });
+      void qc.invalidateQueries({ queryKey: ["directory"] });
+    },
   });
 };
