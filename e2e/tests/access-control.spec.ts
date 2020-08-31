@@ -39,3 +39,23 @@ test("dashboard shows live metrics", async ({ page }) => {
   await expect(page.getByTestId("kpi-breached")).toHaveText(/^\d+$/);
   await expect(page.getByRole("heading", { name: "Pipeline" })).toBeVisible();
 });
+
+test("admins can onboard a new coordinator who can then sign in", async ({ page }) => {
+  const email = `new.coordinator.${Date.now()}@careflow.example`;
+  const password = "Onboard-Pass-2020!";
+  await login(page, "admin");
+  await page.getByRole("link", { name: "Users" }).click();
+  const form = page.getByRole("form", { name: "Create user" });
+  await form.getByLabel("Full name").fill("Robin Newhire");
+  await form.getByLabel("Email").fill(email);
+  await form.getByLabel("Role").selectOption("coordinator");
+  await form.getByLabel("Initial password").fill(password);
+  await form.getByRole("button", { name: "Create user" }).click();
+  await expect(page.getByRole("cell", { name: email })).toBeVisible();
+
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Welcome, Robin Newhire" })).toBeVisible();
+});

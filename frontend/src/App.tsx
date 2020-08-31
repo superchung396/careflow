@@ -17,6 +17,7 @@ import { ReferralDetailPage } from "./pages/ReferralDetailPage";
 import { ReferralsPage } from "./pages/ReferralsPage";
 import { SchedulePage } from "./pages/SchedulePage";
 import { TasksPage } from "./pages/TasksPage";
+import { UsersPage } from "./pages/UsersPage";
 
 export function makeQueryClient() {
   return new QueryClient({
@@ -31,10 +32,15 @@ export function makeQueryClient() {
 }
 
 function RequireAuth({ children, permission }: { children: ReactNode; permission?: string }) {
-  const { user, loading, can } = useAuth();
+  const { user, loading, can, signedOutExplicitly } = useAuth();
   const location = useLocation();
   if (loading) return <div className="main"><Spinner /></div>;
-  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
+  if (!user) {
+    // After an explicit sign-out the next person starts at the dashboard; after
+    // session expiry we return the same user to where they were.
+    const state = signedOutExplicitly ? undefined : { from: location.pathname + location.search };
+    return <Navigate to="/login" replace state={state} />;
+  }
   if (permission && !can(permission)) {
     return (
       <div role="alert" className="alert error">
@@ -84,6 +90,14 @@ export function AppRoutes() {
           element={
             <RequireAuth permission="audit:read">
               <AuditPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="users"
+          element={
+            <RequireAuth permission="user:manage">
+              <UsersPage />
             </RequireAuth>
           }
         />

@@ -5,6 +5,7 @@ import { titleCase } from "../lib/format";
 
 export function Layout() {
   const { user, can, logout } = useAuth();
+  const signOut = () => logout(true);
   return (
     <div className="shell">
       <aside className="sidebar">
@@ -21,6 +22,7 @@ export function Layout() {
           <NavLink to="/patients">Patients</NavLink>
           {can("notification:read") && <NavLink to="/notifications">Notifications</NavLink>}
           {can("audit:read") && <NavLink to="/audit">Audit log</NavLink>}
+          {can("user:manage") && <NavLink to="/users">Users</NavLink>}
         </nav>
         <div className="spacer" />
         {user && (
@@ -29,7 +31,7 @@ export function Layout() {
             {titleCase(user.role)}
             {user.specialty ? ` · ${user.specialty}` : ""}
             <div style={{ marginTop: ".5rem" }}>
-              <button type="button" onClick={logout}>
+              <button type="button" onClick={signOut}>
                 Sign out
               </button>
             </div>

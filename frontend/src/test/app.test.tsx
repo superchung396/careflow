@@ -117,3 +117,25 @@ describe("referral detail", () => {
     expect(screen.queryByRole("button", { name: "Triage" })).not.toBeInTheDocument();
   });
 });
+
+describe("sign out", () => {
+  it("does not send the next user back to the previous user's page", async () => {
+    sessionStorage.setItem("careflow.token", "t0k");
+    mockApi((url, init) => {
+      if (url.pathname === "/api/v1/auth/me") return { body: { user: coordinator, permissions: coordinatorPermissions } };
+      if (url.pathname === "/api/v1/auth/login" && init.method === "POST") {
+        return { body: { access_token: "t1", token_type: "bearer", expires_in: 3600, user: coordinator, permissions: coordinatorPermissions } };
+      }
+      if (url.pathname === "/api/v1/tasks") return { body: page([]) };
+      if (url.pathname === "/api/v1/dashboard") return { status: 503, body: { error: { code: "x", message: "dash" } } };
+      return undefined;
+    });
+    renderWithProviders(<AppRoutes />, { route: "/tasks" });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Sign out" }));
+    await user.type(await screen.findByLabelText("Email"), "coordinator@careflow.example");
+    await user.type(screen.getByLabelText("Password"), "pw");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(await screen.findByRole("heading", { name: "Welcome, Casey Coordinator" })).toBeInTheDocument();
+  });
+});

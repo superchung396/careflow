@@ -15,7 +15,10 @@ interface AuthState {
   permissions: Set<string>;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  logout: () => void;
+  /** `explicit` marks a user-initiated sign-out (vs. an expired session). */
+  logout: (explicit?: boolean) => void;
+  /** True after a user-initiated sign-out; the login page then starts fresh. */
+  signedOutExplicitly: boolean;
   can: (permission: string) => boolean;
 }
 
@@ -28,8 +31,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState<boolean>(() => sessionStorage.getItem(STORAGE_KEY) !== null);
 
   const queryClient = useQueryClient();
+  const [signedOutExplicitly, setSignedOutExplicitly] = useState(false);
 
-  const logout = useCallback(() => {
+  const logout = useCallback((explicit = false) => {
+    setSignedOutExplicitly(explicit);
     queryClient.clear(); // never leave another user's PHI in the cache
     sessionStorage.removeItem(STORAGE_KEY);
     setToken(null);
@@ -39,7 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Configure synchronously during render so child effects issued on the same
   // commit already send the token.
-  configureClient({ token: () => token, onUnauthorized: logout });
+  configureClient({ token: () => token, onUnauthorized: () => logout(false) });
 
   useEffect(() => {
     if (!token || user) return;
@@ -51,7 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(me.user);
         setPermissions(new Set(me.permissions));
       })
-      .catch(() => !cancelled && logout())
+      .catch(() => !cancelled && logout(false))
       .finally(() => !cancelled && setLoading(false));
     return () => {
       cancelled = true;
@@ -64,12 +69,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setToken(res.access_token);
     setUser(res.user);
     setPermissions(new Set(res.permissions));
+    setSignedOutExplicitly(false);
     setLoading(false);
   }, []);
 
   const value = useMemo<AuthState>(
-    () => ({ user, permissions, loading, login, logout, can: (p) => permissions.has(p) }),
-    [user, permissions, loading, login, logout],
+    () => ({ user, permissions, loading, login, logout, signedOutExplicitly, can: (p) => permissions.has(p) }),
+    [user, permissions, loading, login, logout, signedOutExplicitly],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
