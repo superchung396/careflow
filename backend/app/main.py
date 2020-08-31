@@ -6,6 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy.orm.exc import StaleDataError
 
 from app import __version__
 from app.api import (
@@ -58,6 +59,22 @@ def create_app() -> FastAPI:
             status_code=exc.status_code,
             content={"error": {"code": exc.code, "message": exc.message, "details": exc.details}},
             headers=exc.headers or None,
+        )
+
+    @app.exception_handler(StaleDataError)
+    async def _stale(_: Request, exc: StaleDataError) -> JSONResponse:
+        # Raised by SQLAlchemy's version_id_col check when a concurrent
+        # transaction updated the row between our read and our write.
+        log.info("optimistic lock conflict", extra={"fields": {"detail": str(exc)[:200]}})
+        return JSONResponse(
+            status_code=409,
+            content={
+                "error": {
+                    "code": "conflict",
+                    "message": "The record was modified concurrently; reload and try again",
+                    "details": {},
+                }
+            },
         )
 
     @app.exception_handler(RequestValidationError)

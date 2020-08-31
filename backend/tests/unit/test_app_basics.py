@@ -35,3 +35,26 @@ def test_production_rejects_insecure_secret():
 def test_production_accepts_strong_secret():
     s = Settings(env="production", jwt_secret="x" * 40)
     assert s.env == "production"
+
+
+def test_stale_data_error_maps_to_409():
+    from sqlalchemy.orm.exc import StaleDataError
+
+    app = create_app()
+
+    @app.get("/boom")
+    def boom():
+        raise StaleDataError("UPDATE statement on table 'referrals' expected to update 1 row")
+
+    resp = TestClient(app).get("/boom")
+    assert resp.status_code == 409
+    assert resp.json()["error"]["code"] == "conflict"
+
+
+def test_validation_errors_use_error_envelope():
+    resp = TestClient(create_app()).post("/api/v1/auth/login", json={"email": "not-an-email"})
+    assert resp.status_code == 422
+    body = resp.json()["error"]
+    assert body["code"] == "validation_failed"
+    locs = [e["loc"][-1] for e in body["details"]["errors"]]
+    assert "email" in locs and "password" in locs
