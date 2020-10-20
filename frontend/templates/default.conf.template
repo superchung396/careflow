@@ -1,15 +1,20 @@
 # Serves the SPA and reverse-proxies the API so the browser talks to one origin
 # (no CORS needed in the default deployment).
+#
+# This is an envsubst template (official nginx image): CAREFLOW_API_HOSTPORT
+# and NGINX_LOCAL_RESOLVERS are filled in at container start.
 server {
     listen 8080;
     server_name _;
     root /usr/share/nginx/html;
     server_tokens off;
 
-    # Re-resolve the API container through Docker's embedded DNS so restarts
-    # (new container IPs) do not leave nginx pointing at a stale address.
-    resolver 127.0.0.11 valid=10s ipv6=off;
-    set $careflow_api http://api:8000;
+    # Re-resolve the API hostname at request time so restarts (new container
+    # IPs) do not leave nginx pointing at a stale address. The resolver list is
+    # read from /etc/resolv.conf by the image entrypoint (works for Docker's
+    # embedded DNS and for PaaS private networks alike).
+    resolver ${NGINX_LOCAL_RESOLVERS} valid=10s ipv6=off;
+    set $careflow_api http://${CAREFLOW_API_HOSTPORT};
     client_max_body_size 1m;
 
     add_header X-Content-Type-Options "nosniff" always;

@@ -58,3 +58,21 @@ def test_validation_errors_use_error_envelope():
     assert body["code"] == "validation_failed"
     locs = [e["loc"][-1] for e in body["details"]["errors"]]
     assert "email" in locs and "password" in locs
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "postgres://u:p@h:5432/db",
+        "postgresql://u:p@h:5432/db",
+        "postgresql+psycopg://u:p@h:5432/db",
+    ],
+)
+def test_database_url_normalised_to_psycopg3(url):
+    assert Settings(database_url=url).database_url == "postgresql+psycopg://u:p@h:5432/db"
+
+
+def test_demo_env_requires_strong_secret_too():
+    with pytest.raises(ValueError, match="JWT_SECRET"):
+        Settings(env="demo")
+    assert Settings(env="demo", jwt_secret="z" * 40).is_hardened
