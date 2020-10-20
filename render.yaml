@@ -1,0 +1,73 @@
+# Render Blueprint (https://render.com/docs/blueprint-spec) for a public demo
+# of CareFlow with synthetic data. See docs/deployment.md before applying.
+databases:
+  - name: careflow-db
+    databaseName: careflow
+    user: careflow
+    postgresMajorVersion: "17"
+    plan: basic-256mb
+
+services:
+  - type: web
+    name: careflow-api
+    runtime: docker
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    # Runs migrations (+ demo seed on first boot) before serving. Keep a single
+    # instance, or move the migrate step to preDeployCommand on paid plans.
+    dockerCommand: sh -c "careflow-migrate && uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2 --proxy-headers"
+    healthCheckPath: /health/ready
+    plan: starter
+    envVars:
+      - key: CAREFLOW_ENV
+        value: demo
+      - key: CAREFLOW_SEED_DEMO
+        value: "true"
+      - key: CAREFLOW_DATABASE_URL
+        fromDatabase:
+          name: careflow-db
+          property: connectionString
+      - key: CAREFLOW_JWT_SECRET
+        generateValue: true
+      - key: CAREFLOW_NOTIFICATION_ADAPTER
+        value: simulated
+      - key: PORT
+        value: "8000"
+      # Only the careflow-web proxy reaches the API over the private network.
+      - key: FORWARDED_ALLOW_IPS
+        value: "*"
+
+  - type: worker
+    name: careflow-worker
+    runtime: docker
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    dockerCommand: python -m app.worker
+    plan: starter
+    envVars:
+      - key: CAREFLOW_ENV
+        value: demo
+      - key: CAREFLOW_DATABASE_URL
+        fromDatabase:
+          name: careflow-db
+          property: connectionString
+      - key: CAREFLOW_JWT_SECRET
+        sync: false # paste the same value Render generated for careflow-api
+      - key: CAREFLOW_NOTIFICATION_ADAPTER
+        value: simulated
+
+  - type: web
+    name: careflow-web
+    runtime: docker
+    dockerContext: ./frontend
+    dockerfilePath: ./frontend/Dockerfile
+    healthCheckPath: /healthz
+    plan: starter
+    envVars:
+      - key: CAREFLOW_API_HOSTPORT
+        fromService:
+          type: web
+          name: careflow-api
+          property: hostport
+      - key: PORT
+        value: "8080"
