@@ -235,6 +235,8 @@ def seed(db: Session, *, now: datetime | None = None, referrals: int = 140) -> d
                                  to_status="triaged"))  # fmt: skip
             lo, hi = SCHEDULE_DELAY_HOURS[priority]
             scheduled_at = received + timedelta(hours=rng.uniform(lo, hi))
+            # Booking always happens after triage.
+            scheduled_at = max(scheduled_at, triage_at + timedelta(hours=rng.uniform(0.5, 4)))
             schedule_task = CareTask(
                 referral_id=r.id,
                 title=f"Schedule appointment for {r.reference}",
@@ -245,7 +247,7 @@ def seed(db: Session, *, now: datetime | None = None, referrals: int = 140) -> d
                 created_at=triage_at,
             )
             db.add(schedule_task)
-            if scheduled_at < now and scheduled_at > triage_at:
+            if scheduled_at < now:
                 lead = {Priority.EMERGENT: 1, Priority.URGENT: 3, Priority.ROUTINE: 10}[priority]
                 earliest = scheduled_at + timedelta(hours=rng.uniform(2, 24 * lead))
                 start = slots.next_free(clinician.id, earliest, rng)
