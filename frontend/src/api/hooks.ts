@@ -217,6 +217,17 @@ export const useCreatePatient = () => {
   });
 };
 
+export const useUpdatePatient = (id: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Partial<PatientInput>) => api.patch<Patient>(`/api/v1/patients/${id}`, body),
+    onSuccess: (p) => {
+      qc.setQueryData(keys.patient(id), p);
+      void qc.invalidateQueries({ queryKey: ["patients"] });
+    },
+  });
+};
+
 export const useRetryNotification = () => {
   const qc = useQueryClient();
   return useMutation({

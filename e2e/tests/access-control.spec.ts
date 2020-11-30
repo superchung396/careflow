@@ -59,3 +59,21 @@ test("admins can onboard a new coordinator who can then sign in", async ({ page 
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Welcome, Robin Newhire" })).toBeVisible();
 });
+
+test("coordinators can update a patient's contact details", async ({ page }) => {
+  await login(page, "coordinator");
+  await page.getByRole("link", { name: "Patients" }).click();
+  await page.getByRole("table").getByRole("link").first().click();
+  await page.getByRole("button", { name: "Edit contact details" }).click();
+  const form = page.getByRole("form", { name: "Edit contact details" });
+  const phone = `+1 312-555-01${String(Math.floor(Math.random() * 100)).padStart(2, "0")}`;
+  await form.getByLabel("Mobile phone").fill(phone);
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText(phone)).toBeVisible();
+
+  // Invalid input is rejected by the API and shown next to the field.
+  await page.getByRole("button", { name: "Edit contact details" }).click();
+  await form.getByLabel("Mobile phone").fill("call me");
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(form.getByText(/phone must contain/)).toBeVisible();
+});
