@@ -142,6 +142,11 @@ export const useTransition = (id: string) =>
     api.post<ReferralDetail>(`/api/v1/referrals/${id}/transitions`, body),
   );
 
+export const useAssignClinician = (id: string) =>
+  useReferralMutation((body: { assigned_clinician_id: string | null; expected_version: number }) =>
+    api.post<ReferralDetail>(`/api/v1/referrals/${id}/assign`, body),
+  );
+
 export const useBookAppointment = (id: string) =>
   useReferralMutation((body: BookingInput) =>
     api.post<ReferralDetail>(`/api/v1/referrals/${id}/appointments`, body),

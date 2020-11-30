@@ -139,3 +139,29 @@ describe("sign out", () => {
     expect(await screen.findByRole("heading", { name: "Welcome, Casey Coordinator" })).toBeInTheDocument();
   });
 });
+
+describe("reassignment", () => {
+  it("reassigns the clinician with the current version", async () => {
+    sessionStorage.setItem("careflow.token", "t0k");
+    const doc = { id: "u-doc2", full_name: "Dr. Robin Patel", role: "clinician", specialty: "Cardiology" };
+    let current = referralFixture({ status: "triaged", available_actions: ["decline", "cancel"] });
+    const fetchMock = mockApi((url, init) => {
+      if (url.pathname === "/api/v1/auth/me") return { body: { user: coordinator, permissions: coordinatorPermissions } };
+      if (url.pathname === "/api/v1/users/directory") return { body: [doc] };
+      if (url.pathname === "/api/v1/referrals/r-1/assign" && init.method === "POST") {
+        current = { ...current, assigned_clinician: doc as never, version: 4 };
+        return { body: current };
+      }
+      if (url.pathname === "/api/v1/referrals/r-1") return { body: current };
+      return undefined;
+    });
+    renderWithProviders(<AppRoutes />, { route: "/referrals/r-1" });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Change" }));
+    await user.selectOptions(await screen.findByLabelText("Assigned clinician"), await screen.findByRole("option", { name: "Dr. Robin Patel" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Dr. Robin Patel")).toBeInTheDocument();
+    const call = fetchMock.mock.calls.find(([u]) => String(u).endsWith("/assign"));
+    expect(JSON.parse(String(call?.[1]?.body))).toEqual({ assigned_clinician_id: "u-doc2", expected_version: 3 });
+  });
+});

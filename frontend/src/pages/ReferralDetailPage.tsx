@@ -7,6 +7,7 @@ import type { UserAction } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { ErrorAlert, PriorityBadge, SlaBadge, Spinner, StatusBadge } from "../components/ui";
 import { age, formatDate, formatDateTime } from "../lib/format";
+import { AssignClinician } from "./referral/AssignClinician";
 import { BookingDialog } from "./referral/BookingDialog";
 import { AppointmentsSection, TasksSection, TimelineSection } from "./referral/Sections";
 import { TransitionDialog } from "./referral/TransitionDialog";
@@ -106,7 +107,9 @@ export function ReferralDetailPage() {
                 {r.referring_provider_email && <div className="muted small">{r.referring_provider_email}</div>}
               </dd>
               <dt>Assigned clinician</dt>
-              <dd>{r.assigned_clinician?.full_name ?? <span className="muted">Unassigned</span>}</dd>
+              <dd>
+                <AssignClinician key={r.version} referral={r} />
+              </dd>
               {r.triage_notes && (
                 <>
                   <dt>Triage notes</dt>
