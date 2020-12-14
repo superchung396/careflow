@@ -98,6 +98,10 @@ jobs:
       - name: Run E2E tests
         working-directory: e2e
         run: npx playwright test
+      - name: Concurrency gate (k6 double-booking contention)
+        run: |
+          docker run --rm -i --network careflow_default -v "$PWD/perf:/perf" grafana/k6:2.4.0 \
+            run -e BASE_URL=http://web:8080 /perf/k6/booking-contention.js
       - name: Compose logs
         if: failure()
         run: docker compose logs --no-color
