@@ -4,8 +4,8 @@
 |-------|------|----------|----------------|
 | Domain unit | pytest | `backend/tests/unit` | State machine (exhaustive over the transition table), SLA maths, RBAC matrix, JWT/bcrypt edge cases, message minimum-necessary rules, adapters (incl. HMAC signing via `httpx.MockTransport`), backoff |
 | API integration | pytest + real PostgreSQL | `backend/tests/integration` | Every endpoint through FastAPI's TestClient against a migrated database: workflows, validation, permissions, exclusion constraint, audit immutability trigger, `SKIP LOCKED` claim semantics, SQL/Python SLA parity, seed invariants, ORM ↔ migration drift, query budgets (N+1 guard) |
-| Frontend unit/component | Vitest + Testing Library + jsdom | `frontend/src/**/*.test.ts(x)` | API client error mapping, formatting helpers, login/redirect flow, permission-aware navigation, decline dialog sending `expected_version`, sign-out not leaking the previous route |
-| End-to-end | Playwright (Chromium) | `e2e/tests` | The real Compose stack in a browser: coordinator → triage → booking → clinician attended → completed → worker-delivered notifications; DB-enforced double-booking rejection surfaced in the UI; access control; admin onboarding |
+| Frontend unit/component | Vitest + Testing Library + jsdom | `frontend/src/**/*.test.ts(x)` | API client error mapping, formatting helpers, login/redirect flow, permission-aware navigation, decline dialog and reassignment sending `expected_version`, sign-out not leaking the previous route |
+| End-to-end | Playwright (Chromium) | `e2e/tests` | The real Compose stack in a browser: coordinator → triage → booking → clinician attended → completed → worker-delivered notifications; DB-enforced double-booking rejection surfaced in the UI; no-show → follow-up task → rebooking; access control; admin onboarding; contact-detail edits with validation |
 | Load / concurrency | k6 | `perf/k6` | Latency under a read-heavy mix; exactly-one-winner booking under contention ([performance.md](performance.md)) |
 
 ## Running
@@ -41,18 +41,20 @@ E2E tests create their own patients/referrals with random suffixes and pick
 free appointment slots by querying the calendar API, so they can be re-run
 against the same database without resetting it.
 
-## Results (latest local run, 2020-10-06)
+## Results (latest local run, 2021-01-11)
 
 These are the results of actually running the suites on the development
 machine (Windows 11, Docker Desktop, PostgreSQL 17 container):
 
 | Suite | Result |
 |-------|--------|
-| Backend unit | 55 passed |
+| Backend unit | 59 passed |
 | Backend integration | 75 passed |
-| Backend total | 130 passed, **94 % line coverage** of `app/` (`pytest --cov=app`) |
-| Frontend (Vitest) | 21 passed in 3 files |
-| E2E (Playwright, Chromium) | 8 passed |
+| Backend total | 134 passed, **94 % line coverage** of `app/` (`pytest --cov=app`) |
+| Frontend (Vitest) | 22 passed in 3 files |
+| E2E (Playwright, Chromium) | 10 passed |
+| Clean-slate check | `docker compose down -v` → `up --build --wait` (≈35 s with cached base images) → `scripts/demo-api.sh` completed the workflow and all 4 notifications were `sent` |
+| k6 booking contention | 10 / 10 slots booked once, 190 × 409, 0 unexpected |
 | Lint | `ruff check`, `ruff format --check`, `eslint`, `tsc --noEmit` clean |
 
 CI (`.github/workflows/ci.yml`) runs the same suites on every push and pull

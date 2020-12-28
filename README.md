@@ -40,10 +40,10 @@ in an append-only audit trail.
 - **Interoperability.** Patients and referrals export as HL7 **FHIR R4**
   `Patient` and `ServiceRequest` resources.
 - **Testing.**
-  - Backend: 130 tests (55 unit, 75 integration against real Postgres),
+  - Backend: 134 tests (59 unit, 75 integration against real Postgres),
     94 % line coverage.
-  - Frontend: 21 Vitest tests.
-  - E2E: 8 Playwright tests against the Compose stack.
+  - Frontend: 22 Vitest tests.
+  - E2E: 10 Playwright tests against the Compose stack.
   - k6 load tests with thresholds.
   - All of it runs in GitHub Actions.
 
