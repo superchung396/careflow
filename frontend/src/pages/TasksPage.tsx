@@ -1,16 +1,16 @@
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
 
 import { useTasks, useUpdateTask } from "../api/hooks";
 import { Empty, ErrorAlert, Pagination, Spinner } from "../components/ui";
 import { formatDateTime } from "../lib/format";
+import { useUrlParams } from "../lib/useUrlParams";
 
 const PAGE_SIZE = 25;
 
 export function TasksPage() {
-  const [params, setParams] = useSearchParams();
+  const { params, set, page } = useUrlParams();
   const overdue = params.get("overdue") === "true";
   const scope = params.get("scope") ?? "mine";
-  const page = Number(params.get("page") ?? "1") || 1;
   const { data, isLoading, error } = useTasks({
     mine: scope === "mine",
     overdue: overdue || undefined,
@@ -19,14 +19,6 @@ export function TasksPage() {
     page_size: PAGE_SIZE,
   });
   const update = useUpdateTask();
-
-  function set(key: string, value: string | null) {
-    const next = new URLSearchParams(params);
-    if (value) next.set(key, value);
-    else next.delete(key);
-    if (key !== "page") next.delete("page");
-    setParams(next, { replace: true });
-  }
 
   return (
     <>

@@ -1,20 +1,20 @@
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
 
 import { useReferrals, useSpecialties } from "../api/hooks";
 import { useAuth } from "../auth/AuthContext";
 import { Empty, ErrorAlert, Pagination, PriorityBadge, SlaBadge, Spinner, StatusBadge } from "../components/ui";
 import { formatDateTime } from "../lib/format";
+import { useUrlParams } from "../lib/useUrlParams";
 
 const PAGE_SIZE = 25;
 
 export function ReferralsPage() {
   const { can, user } = useAuth();
-  const [params, setParams] = useSearchParams();
+  const { params, set: update, page } = useUrlParams();
   const { data: specialties } = useSpecialties();
   const [search, setSearch] = useState(params.get("q") ?? "");
 
-  const page = Number(params.get("page") ?? "1") || 1;
   const query = {
     status: params.getAll("status"),
     priority: params.get("priority") ?? undefined,
@@ -27,14 +27,6 @@ export function ReferralsPage() {
     page_size: PAGE_SIZE,
   };
   const { data, isLoading, isFetching, error } = useReferrals(query);
-
-  function update(key: string, value: string | null) {
-    const next = new URLSearchParams(params);
-    if (value) next.set(key, value);
-    else next.delete(key);
-    if (key !== "page") next.delete("page");
-    setParams(next, { replace: true });
-  }
 
   // Debounce free-text search into the URL.
   useEffect(() => {
