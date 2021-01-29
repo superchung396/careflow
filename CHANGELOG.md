@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2021-01-29
+
+First complete release.
+
 ### Added
 
 - **Referral workflow.** A state machine covering received → triaged →
@@ -64,3 +68,6 @@ All notable changes to this project are documented here. The format follows
 
 - List endpoints raiseload detail-only collections, cutting each request from
   6 SQL statements to 3.
+
+[Unreleased]: ../../compare/v0.1.0...HEAD
+[0.1.0]: ../../releases/tag/v0.1.0
