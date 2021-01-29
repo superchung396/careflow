@@ -14,7 +14,8 @@ RUN pip install -r requirements.txt
 COPY alembic.ini pyproject.toml ./
 COPY alembic ./alembic
 COPY app ./app
-COPY docker-entrypoint-migrate.sh /usr/local/bin/careflow-migrate
+# --chmod: the executable bit is not reliably preserved by git checkouts on Windows.
+COPY --chmod=0755 docker-entrypoint-migrate.sh /usr/local/bin/careflow-migrate
 
 # Run as an unprivileged user.
 RUN useradd --system --uid 10001 --no-create-home careflow

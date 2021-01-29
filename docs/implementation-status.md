@@ -49,8 +49,12 @@ the Playwright suite and `scripts/demo-api.sh`.
 | Scripted workflow | `scripts/demo-api.sh` against the fresh stack | completed, 4 notifications sent |
 | Load | `make perf-read` (50 VUs) / `make perf-booking` | thresholds passed (numbers in docs/performance.md) |
 
-CI has not been observed running on GitHub from this environment, because the
-repository has not been pushed. The workflow runs the same commands.
+**GitHub Actions** (<https://github.com/superchung396/careflow/actions>): the
+first run on `main` failed in the E2E job, because the migrate entrypoint lost
+its executable bit on a Linux checkout and Compose tried to pull an image it
+should have built. After the `fix(docker)` commit, all three jobs pass: backend,
+frontend, and E2E including the k6 concurrency gate. The fix was also checked
+locally from a fresh clone with no cached images (12/12 E2E passed).
 
 ## Known limitations / remaining work
 
@@ -67,7 +71,8 @@ repository has not been pushed. The workflow runs the same commands.
 
 If work continues, the suggested order is:
 
-1. Push to GitHub and confirm the CI run, then add the CI badge to the README.
+1. Review the open Dependabot PRs one by one. Several are major upgrades
+   (TypeScript 7, Node 26 base image, GitHub Actions v7).
 2. Extend the axe scans to dialogs and the detail pages; do a manual
    screen-reader pass.
 3. Add refresh tokens with rotation, or move to httpOnly cookie sessions with

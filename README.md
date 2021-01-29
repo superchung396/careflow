@@ -1,5 +1,7 @@
 # CareFlow
 
+[![CI](https://github.com/superchung396/careflow/actions/workflows/ci.yml/badge.svg)](https://github.com/superchung396/careflow/actions/workflows/ci.yml)
+
 **CareFlow is a specialist-referral and care-coordination platform for outpatient clinics.**
 It follows each referral from intake through triage, scheduling and completion,
 and enforces turnaround SLAs by priority. It stops double booking at the

@@ -40,6 +40,7 @@ services:
     restart: "no"
 
   api:
+    build: ./backend
     image: careflow-backend:local
     environment: *backend-env
     depends_on:
@@ -50,6 +51,7 @@ services:
     restart: unless-stopped
 
   worker:
+    build: ./backend
     image: careflow-backend:local
     command: ["python", "-m", "app.worker"]
     environment: *backend-env

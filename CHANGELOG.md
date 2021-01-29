@@ -13,6 +13,8 @@ All notable changes to this project are documented here. The format follows
 ### Fixed
 
 - Content links are underlined so they are not distinguished by colour alone.
+- Fresh Linux checkouts: the migrate entrypoint is installed as executable, and
+  every backend service builds its image instead of trying to pull it.
 
 ## [0.1.0] - 2021-01-29
 
