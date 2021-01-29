@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- axe-core WCAG 2.1 A/AA scans in the Playwright suite.
+
+### Fixed
+
+- Content links are underlined so they are not distinguished by colour alone.
+
 ## [0.1.0] - 2021-01-29
 
 First complete release.

@@ -43,7 +43,7 @@ in an append-only audit trail.
   - Backend: 134 tests (59 unit, 75 integration against real Postgres),
     94 % line coverage.
   - Frontend: 22 Vitest tests.
-  - E2E: 10 Playwright tests against the Compose stack.
+  - E2E: 12 Playwright tests against the Compose stack, including axe-core WCAG 2.1 A/AA scans.
   - k6 load tests with thresholds.
   - All of it runs in GitHub Actions.
 

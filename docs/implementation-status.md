@@ -1,6 +1,6 @@
 # Implementation Status
 
-_Last updated: 2021-01-11_
+_Last updated: 2021-01-29_
 
 All milestones in [implementation-plan.md](implementation-plan.md) are done.
 The application starts with `docker compose up -d --build --wait` and runs its
@@ -45,7 +45,7 @@ the Playwright suite and `scripts/demo-api.sh`.
 | Backend unit + integration | `TEST_DATABASE_URL=… pytest -q --cov=app` | 134 passed, 94 % coverage |
 | Backend lint | `ruff check . && ruff format --check .` | clean |
 | Frontend | `npm run lint && npm run typecheck && npm test && npm run build` | 22 passed, build OK |
-| E2E | `cd e2e && npx playwright test` (fresh `docker compose down -v && up`) | 10 passed |
+| E2E | `cd e2e && npx playwright test` (fresh `docker compose down -v && up`) | 10 passed; 12 after adding axe-core scans on 2021-01-29 |
 | Scripted workflow | `scripts/demo-api.sh` against the fresh stack | completed, 4 notifications sent |
 | Load | `make perf-read` (50 VUs) / `make perf-booking` | thresholds passed (numbers in docs/performance.md) |
 
@@ -57,9 +57,9 @@ repository has not been pushed. The workflow runs the same commands.
 - No real SMS or email provider (by design). See ADR-0003.
 - No refresh tokens, MFA or SSO. No multi-tenant data partitioning.
 - The Render blueprint has not been deployed.
-- There is no automated accessibility audit. The UI uses semantic landmarks,
-  labels and native `<dialog>`, but has not been checked with axe or a screen
-  reader.
+- Accessibility is checked automatically with axe-core (WCAG 2.1 A/AA) on
+  the login page and six main screens, but not with a screen reader or manual
+  audit.
 - The dashboard is computed on every request. Cache it or use a materialised
   view at larger scale.
 
@@ -68,7 +68,8 @@ repository has not been pushed. The workflow runs the same commands.
 If work continues, the suggested order is:
 
 1. Push to GitHub and confirm the CI run, then add the CI badge to the README.
-2. Add `@axe-core/playwright` checks to the E2E suite.
+2. Extend the axe scans to dialogs and the detail pages; do a manual
+   screen-reader pass.
 3. Add refresh tokens with rotation, or move to httpOnly cookie sessions with
    CSRF protection (supersede ADR-0004).
 4. Add per-facility tenancy (a `facility_id` on patients and referrals, plus

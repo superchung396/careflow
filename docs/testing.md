@@ -5,7 +5,7 @@
 | Domain unit | pytest | `backend/tests/unit` | State machine (exhaustive over the transition table), SLA maths, RBAC matrix, JWT/bcrypt edge cases, message minimum-necessary rules, adapters (incl. HMAC signing via `httpx.MockTransport`), backoff |
 | API integration | pytest + real PostgreSQL | `backend/tests/integration` | Every endpoint through FastAPI's TestClient against a migrated database: workflows, validation, permissions, exclusion constraint, audit immutability trigger, `SKIP LOCKED` claim semantics, SQL/Python SLA parity, seed invariants, ORM ↔ migration drift, query budgets (N+1 guard) |
 | Frontend unit/component | Vitest + Testing Library + jsdom | `frontend/src/**/*.test.ts(x)` | API client error mapping, formatting helpers, login/redirect flow, permission-aware navigation, decline dialog and reassignment sending `expected_version`, sign-out not leaking the previous route |
-| End-to-end | Playwright (Chromium) | `e2e/tests` | The real Compose stack in a browser: coordinator → triage → booking → clinician attended → completed → worker-delivered notifications; DB-enforced double-booking rejection surfaced in the UI; no-show → follow-up task → rebooking; access control; admin onboarding; contact-detail edits with validation |
+| End-to-end | Playwright (Chromium) | `e2e/tests` | The real Compose stack in a browser: coordinator → triage → booking → clinician attended → completed → worker-delivered notifications; DB-enforced double-booking rejection surfaced in the UI; no-show → follow-up task → rebooking; access control; admin onboarding; contact-detail edits with validation; automated axe-core accessibility scans |
 | Load / concurrency | k6 | `perf/k6` | Latency under a read-heavy mix; exactly-one-winner booking under contention ([performance.md](performance.md)) |
 
 ## Running
@@ -52,7 +52,7 @@ machine (Windows 11, Docker Desktop, PostgreSQL 17 container):
 | Backend integration | 75 passed |
 | Backend total | 134 passed, **94 % line coverage** of `app/` (`pytest --cov=app`) |
 | Frontend (Vitest) | 22 passed in 3 files |
-| E2E (Playwright, Chromium) | 10 passed |
+| E2E (Playwright, Chromium) | 12 passed (incl. axe-core WCAG 2.1 A/AA scans of login + 6 main screens) |
 | Clean-slate check | `docker compose down -v` → `up --build --wait` (≈35 s with cached base images) → `scripts/demo-api.sh` completed the workflow and all 4 notifications were `sent` |
 | k6 booking contention | 10 / 10 slots booked once, 190 × 409, 0 unexpected |
 | Lint | `ruff check`, `ruff format --check`, `eslint`, `tsc --noEmit` clean |
@@ -61,6 +61,9 @@ CI (`.github/workflows/ci.yml`) runs the same suites on every push and pull
 request, plus a migration upgrade → downgrade → upgrade round-trip.
 
 ## Bugs found by the tests
+
+- Accessibility (axe-core): links inside content were distinguished by colour
+  only (`link-in-text-block`, WCAG 1.4.1); content links are now underlined.
 
 - E2E: after an admin signed out on `/users`, the next user was redirected back
   to `/users` and saw a permission error (fixed in `fix(web): start fresh after
