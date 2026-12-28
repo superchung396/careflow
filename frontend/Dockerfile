@@ -8,7 +8,7 @@ ARG VITE_SHOW_DEMO_ACCOUNTS=true
 ENV VITE_SHOW_DEMO_ACCOUNTS=$VITE_SHOW_DEMO_ACCOUNTS
 RUN npm run build
 
-FROM nginxinc/nginx-unprivileged:1.27-alpine
+FROM nginxinc/nginx-unprivileged:1.31-alpine
 COPY templates/default.conf.template /etc/nginx/templates/default.conf.template
 ENV CAREFLOW_API_HOSTPORT=api:8000 \
     NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
